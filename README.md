@@ -16,7 +16,7 @@ extension can crash the whole computer: have a way to start macOS without it bef
 | Joining on 2.4 GHz | not yet | yes |
 | WPA2 | yes | yes |
 | Wi-Fi 5 (ac), 80 MHz | yes | yes |
-| WPA3-Personal, protected management frames | not yet | yes |
+| WPA3-Personal, protected management frames | yes, one phone hotspot | yes |
 | Wi-Fi 6 (ax), 160 MHz | not yet | yes |
 | 6 GHz | not yet | yes |
 | Roaming, power saving, sleep | not yet | yes |
