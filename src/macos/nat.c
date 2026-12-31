@@ -187,22 +187,24 @@ static const struct portable_hooks hooks = {h_state, h_scanned, h_anew};
 /* ---- networks: copied in small lots, because the station's list is locked meanwhile ---- */
 /* A search of all channels while connected: most of its time goes to the 5 GHz channels where the
  * card may only listen (0.2 s each, with the way back to the network's own channel), and a click in
- * the Wi-Fi menu waits for its end. So each search takes LISTEN of them, those not heard for the
- * longest time; for the others macOS is told again what the list still knows (it forgets after
- * 60 s) */
-#define LISTEN 3
+ * the Wi-Fi menu waits for its end. Without a country of its own the card may only listen on all 25
+ * of them. So each search takes LISTEN of the common ones and LISTEN_RADAR of those shared with
+ * radar, which few networks use: the ones not heard for the longest time; for the others macOS is
+ * told again what the list still knows (it forgets after 60 s) */
+#define LISTEN 5
+#define LISTEN_RADAR 2
 
 static int slot(int f)
 {
 	return f > 5000 && f < 5925 ? (f - 5000) / 5 : -1;
 }
 
-static bool listen_only(const struct nat *n, int f)
+static int listen_only(const struct nat *n, int f)
 {
 	for (int i = 0; slot(f) >= 0 && i < n->wnch; i++)
 		if (n->wch[i].freq == f)
-			return n->wch[i].passive || n->wch[i].radar;
-	return false;
+			return n->wch[i].radar ? 2 : n->wch[i].passive;
+	return 0;
 }
 
 static bool left_out(const struct nat *n, int f)
@@ -216,18 +218,24 @@ static bool left_out(const struct nat *n, int f)
 static void shorten(struct nat *n, struct jobs *j)
 {
 	int k = 0;
+	bool few = j->nf <= 12; /* somebody wants to know about just these */
 	n->nleft = n->nlistened = 0;
 	for (int i = 0; i < j->nf; i++)
 		if (listen_only(n, j->f[i]))
 			n->left[n->nleft++] = j->f[i];
-	while (n->nleft && (!j->joined || n->nlistened < LISTEN)) {
-		int o = 0;
-		for (int i = 1; i < n->nleft; i++)
-			if (n->heard[slot(n->left[i])] < n->heard[slot(n->left[o])])
-				o = i;
-		n->listened[n->nlistened++] = n->left[o];
-		n->left[o] = n->left[--n->nleft];
-	}
+	for (int kind = 1; kind <= 2; kind++)
+		for (int m = !j->joined || few ? 128 : kind == 2 ? LISTEN_RADAR : LISTEN; m;
+		     m--) {
+			int o = -1;
+			for (int i = 0; i < n->nleft; i++)
+				if (listen_only(n, n->left[i]) == kind &&
+				    (o < 0 || n->heard[slot(n->left[i])] < n->heard[slot(n->left[o])]))
+					o = i;
+			if (o < 0)
+				break;
+			n->listened[n->nlistened++] = n->left[o];
+			n->left[o] = n->left[--n->nleft];
+		}
 	for (int i = 0; i < j->nf; i++)
 		if (!left_out(n, j->f[i]))
 			j->f[k++] = j->f[i];
