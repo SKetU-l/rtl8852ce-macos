@@ -1,0 +1,22 @@
+BasedOnStyle: LLVM
+IndentWidth: 8
+UseTab: ForContinuationAndIndentation
+ContinuationIndentWidth: 8
+ColumnLimit: 100
+BreakBeforeBraces: Linux
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: true
+IndentCaseLabels: false
+SeparateDefinitionBlocks: Always
+SortIncludes: Never
+AlignEscapedNewlines: Left
+AlignTrailingComments: false
+SpacesBeforeTrailingComments: 1
+ReflowComments: Always
+IncludeBlocks: Preserve
+ForEachMacros: [list_for_each_entry, list_for_each_entry_safe, list_for_each_entry_rcu, skb_queue_walk, skb_queue_walk_safe, for_each_set_bit, for_each_element, for_each_element_id, hlist_for_each_entry]
+StatementMacros: [OSDeclareDefaultStructors, OSDeclareFinalStructors, OSDefineMetaClassAndStructors, OSDefineMetaClassAndFinalStructors, SYSCTL_PROC, SYSCTL_INT, SYSCTL_STRING]
