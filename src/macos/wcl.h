@@ -386,6 +386,11 @@ struct nat {
 	struct rtw_chan wch[128];
 	int wnch;
 	struct rtw_caps wcaps;
+	/* 5 GHz channels where the card may only listen: when each was searched last; left out of
+	 * this search, and in it */
+	nu64 heard[256];
+	nu16 left[128], listened[128];
+	int nleft, nlistened;
 	/* the Mac's sleep: written by any thread under el, decided by the worker (nat.c) */
 	volatile nu8 nap, napped, word, tree, went, hint;
 	nu64 t_nap, t_word, t_tree, t_awake;

@@ -17,8 +17,8 @@ extension can crash the whole computer: have a way to start macOS without it bef
 | WPA2 | yes | yes |
 | Wi-Fi 5 (ac), 80 MHz | yes | yes |
 | WPA3-Personal, protected management frames | yes, one phone hotspot | yes |
-| Wi-Fi 6 (ax), 160 MHz | not yet | yes |
-| 6 GHz | not yet | yes |
+| Wi-Fi 6 (ax), 160 MHz | not tested, off by default | yes |
+| 6 GHz | not tested, off by default | yes |
 | Roaming, power saving, sleep | not yet | yes |
 
 "Not yet" means that it is written and passes the tests, but nobody has seen it work over the air.
@@ -26,7 +26,10 @@ Reports are welcome.
 
 Not supported: WPA3-Enterprise, OWE, fast transition (802.11r), access point mode, AirDrop.
 
-**6 GHz** stays off unless an access point names a country in which `rtw89`'s tables allow it.
+**Wi-Fi 6 and 6 GHz are switched off** because there was no such network to test them with: the card
+joins as a Wi-Fi 5 device on 2.4 and 5 GHz. To try them, set `debug.rtw89n_can` to 3 (Wi-Fi 6) or 7
+(also 6 GHz) and switch Wi-Fi off and on. Even then 6 GHz stays off unless an access point names a
+country in which `rtw89`'s tables allow it.
 
 ## Build
 
@@ -87,7 +90,7 @@ All are `sysctl` names and need root.
 | Name | Meaning |
 |---|---|
 | `debug.rtw89n_go` | 1 visible, 2 radio and scan, 3 join, 0 off until the next restart |
-| `debug.rtw89n_can` | sum of 1 WPA3, 2 Wi-Fi 6, 4 6 GHz; used when the radio is switched on |
+| `debug.rtw89n_can` | sum of 1 WPA3, 2 Wi-Fi 6, 4 6 GHz (needs 1 and 2); default 1; used when the radio is switched on |
 | `debug.rtw89n_ps` | power saving: 0 never, 1 between beacons, 2 also low power, 3 as 2 on battery only |
 | `debug.rtw89n_roam` | 1 change to a better access point by itself, 0 never |
 | `debug.rtw89n_info` | state and counters |

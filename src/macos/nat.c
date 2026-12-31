@@ -185,12 +185,61 @@ static void h_anew(int error)
 static const struct portable_hooks hooks = {h_state, h_scanned, h_anew};
 
 /* ---- networks: copied in small lots, because the station's list is locked meanwhile ---- */
+/* A search of all channels while connected: most of its time goes to the 5 GHz channels where the
+ * card may only listen (0.2 s each, with the way back to the network's own channel), and a click in
+ * the Wi-Fi menu waits for its end. So each search takes LISTEN of them, those not heard for the
+ * longest time; for the others macOS is told again what the list still knows (it forgets after
+ * 60 s) */
+#define LISTEN 3
+
+static int slot(int f)
+{
+	return f > 5000 && f < 5925 ? (f - 5000) / 5 : -1;
+}
+
+static bool listen_only(const struct nat *n, int f)
+{
+	for (int i = 0; slot(f) >= 0 && i < n->wnch; i++)
+		if (n->wch[i].freq == f)
+			return n->wch[i].passive || n->wch[i].radar;
+	return false;
+}
+
+static bool left_out(const struct nat *n, int f)
+{
+	for (int i = 0; i < n->nleft; i++)
+		if (n->left[i] == f)
+			return true;
+	return false;
+}
+
+static void shorten(struct nat *n, struct jobs *j)
+{
+	int k = 0;
+	n->nleft = n->nlistened = 0;
+	for (int i = 0; i < j->nf; i++)
+		if (listen_only(n, j->f[i]))
+			n->left[n->nleft++] = j->f[i];
+	while (n->nleft && (!j->joined || n->nlistened < LISTEN)) {
+		int o = 0;
+		for (int i = 1; i < n->nleft; i++)
+			if (n->heard[slot(n->left[i])] < n->heard[slot(n->left[o])])
+				o = i;
+		n->listened[n->nlistened++] = n->left[o];
+		n->left[o] = n->left[--n->nleft];
+	}
+	for (int i = 0; i < j->nf; i++)
+		if (!left_out(n, j->f[i]))
+			j->f[k++] = j->f[i];
+	j->nf = k;
+}
+
 struct walk {
 	struct nat *n;
 	int skip, seen, k;
 	nu32 younger;
 	const nu8 *only;
-	bool more;
+	bool more, end;
 };
 
 static void look(void *a, const struct rtw_bss *b)
@@ -205,18 +254,18 @@ static void look(void *a, const struct rtw_bss *b)
 		}
 		return;
 	}
-	if (b->age_ms > w->younger || b->ies_len > WM_IES_MAX ||
-	    (w->only && memcmp(w->only, b->bssid, 6)))
+	if ((b->age_ms > w->younger && !(w->end && left_out(w->n, b->freq))) ||
+	    b->ies_len > WM_IES_MAX || (w->only && memcmp(w->only, b->bssid, 6)))
 		return;
 	nu8 *p = w->n->batch + w->k * NAT_BSS_MAX;
 	wcl_bss_msg((struct wm_bss *)p, b);
 	w->n->batch_len[w->k++] = sizeof(struct wm_bss) + ((struct wm_bss *)p)->ies;
 }
 
-static void tell_networks(struct nat *n)
+static void tell_networks(struct nat *n, bool end)
 {
 	nu64 now = n->os.ms(n->os.arg);
-	struct walk w = {n, .younger = now - n->t_walk + 50};
+	struct walk w = {n, .younger = now - n->t_walk + 50, .end = end};
 	n->t_walk = now;
 	do {
 		w.seen = w.k = 0;
@@ -413,7 +462,11 @@ int nat_run(struct nat *n)
 		case NE_SCANNED:
 			if (n->scan_running && e.seq == n->scan_seq) {
 				n->scan_running = 0;
-				tell_networks(n);
+				if (!e.a)
+					for (int i = 0; i < n->nlistened; i++)
+						n->heard[slot(n->listened[i])] =
+							n->os.ms(n->os.arg);
+				tell_networks(n, true);
 				gate(n, G_SCAN_END, e.a ? (int)NABORTED : 0, NULL, NULL, 0, NULL);
 			}
 			break;
@@ -476,6 +529,7 @@ int nat_run(struct nat *n)
 		osal_mutex_lock(n->el);
 		n->scan_seq++;
 		osal_mutex_unlock(n->el);
+		shorten(n, &j);
 		r = portable_scan_on(j.names, j.nn, j.quiet, j.f, j.nf);
 		if (r) {
 			printk_("", "the scan was refused: %d", r);
@@ -493,7 +547,7 @@ int nat_run(struct nat *n)
 								 : 0);
 	if (n->scan_running) {
 		if (now - n->t_walk > 700)
-			tell_networks(n);
+			tell_networks(n, false);
 		wait = 300;
 	}
 	if (n->joining)
@@ -516,7 +570,8 @@ int nat_run(struct nat *n)
 	return wait;
 }
 
-int nat_power, nat_can = CAN_WPA3 | CAN_HE | CAN_6GHZ;
+/* Wi-Fi 6 and 6 GHz pass the tests here, but nobody has seen them on the air yet */
+int nat_power, nat_can = CAN_WPA3;
 
 int nat_init(struct nat *n, const struct nat_os *os, int level, const nu8 *mac)
 {

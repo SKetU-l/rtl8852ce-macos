@@ -2546,7 +2546,7 @@ void t_six(void)
 		}
 		CHECKF(UNTIL(b->rx_data >= q + 2000, 5000), "%d", b->rx_data - q);
 		air_rekey(b);
-		osal_sleep_us(50000);
+		CHECK(UNTIL(b->m_stage == 5, 2000));
 		both_ways(b, "6 GHz, new group key");
 		scan(NULL);
 		CHECK(st == WLAN_RUN);
