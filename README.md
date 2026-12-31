@@ -3,6 +3,9 @@
 A macOS kernel extension for the Realtek RTL8852CE (PCI ID `10ec:c852`). It runs Linux's `rtw89`
 driver inside macOS and connects it to macOS's own Wi-Fi, so the normal Wi-Fi menu works.
 
+The card's Bluetooth radio has its own folder, [bluetooth/](bluetooth/README.md); the rest of this page is
+about Wi-Fi.
+
 This is a hobby project. It was tested on **one laptop, with one card, on macOS 26.7.4 (Intel
 build)**. It uses private macOS interfaces, so any macOS update may break it. A mistake in a kernel
 extension can crash the whole computer: have a way to start macOS without it before you try it.

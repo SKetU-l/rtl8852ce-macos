@@ -1,0 +1,29 @@
+--- BlueToolFixup.cpp
++++ BlueToolFixup.cpp
+@@ -16,7 +16,10 @@
+ 
+ #define MODULE_SHORT "btlfx"
+ 
++#include "build/places.h"
++#include "realtek.hpp"
+ 
++
+ class EXPORT BlueToolFixup : public IOService {
+     OSDeclareDefaultStructors(BlueToolFixup)
+ public:
+@@ -305,6 +308,7 @@
+                 searchAndPatch(data, PAGE_SIZE, path, boardIdsWithUSBBluetooth[0], kBoardIdSize, BaseDeviceInfo::get().boardIdentifier, kBoardIdSize);
+         }
+         else if (strcmp(path + dirLength, "bluetoothd") == 0) {
++            realtekPage(data, page_offset);
+             searchAndPatch(data, PAGE_SIZE, path, kVendorCheckOriginal, kVendorCheckPatched);
+             searchAndPatch(data, PAGE_SIZE, path, kBadChipsetCheckOriginal, kBadChipsetCheckPatched);
+             if (getKernelVersion() >= KernelVersion::Ventura && getKernelVersion() < KernelVersion::Sequoia)
+@@ -343,6 +347,7 @@
+ 
+ static void pluginStart() {
+     SYSLOG(MODULE_SHORT, "start");
++    realtekStart();
+     // There is no point in routing cs_validate_range, because this kext should only be running on Monterey+
+     if (getKernelVersion() < KernelVersion::Monterey)
+         return;
