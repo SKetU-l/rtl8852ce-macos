@@ -13,13 +13,14 @@ extension can crash the whole computer: have a way to start macOS without it bef
 |---|---|---|
 | Scanning on 2.4 and 5 GHz | yes | yes |
 | Joining from the menu, 5 GHz | yes | yes |
-| Joining on 2.4 GHz | not yet | yes |
+| Joining on 2.4 GHz (n, 20 MHz) | yes | yes |
 | WPA2 | yes | yes |
 | Wi-Fi 5 (ac), 80 MHz | yes | yes |
 | WPA3-Personal, protected management frames | yes, one phone hotspot | yes |
 | Wi-Fi 6 (ax), 160 MHz | not tested, off by default | yes |
 | 6 GHz | not tested, off by default | yes |
-| Roaming, power saving, sleep | not yet | yes |
+| Power saving | yes, short tests | yes |
+| Roaming, sleep | not yet | yes |
 
 "Not yet" means that it is written and passes the tests, but nobody has seen it work over the air.
 Reports are welcome.
