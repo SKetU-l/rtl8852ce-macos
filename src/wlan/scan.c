@@ -327,7 +327,7 @@ static int pass(struct wlan *w, bool six)
 		kfree(p);
 		return -ENOMEM;
 	}
-	r->req.n_ssids = w->scan_listen || w->scan_quiet ? 0 : w->scan_ssid[1].ssid_len ? 2 : 1;
+	r->req.n_ssids = w->scan_listen || w->scan_quiet ? 0 : 1 + w->nnames;
 	told = (void *)(p + NUM_NL80211_BANDS * CAPS_MAX);
 	if (six) {
 		nt = rnr_collect(w, w->scan_ssid, r->req.n_ssids, told, WSIX_MAX);
@@ -410,7 +410,8 @@ static int pass(struct wlan *w, bool six)
 	return 0;
 }
 
-int scan_go(struct wlan *w, const u8 *ssid, u8 n, int what, const u16 *freqs, int nf)
+int scan_names(struct wlan *w, const struct rtw_name *names, int nn, int what, const u16 *freqs,
+	       int nf)
 {
 	struct wbss *x, *t;
 	int r;
@@ -422,12 +423,17 @@ int scan_go(struct wlan *w, const u8 *ssid, u8 n, int what, const u16 *freqs, in
 		return -EBUSY;
 	if (w->state >= WLAN_AUTH && w->state < WLAN_RUN)
 		return -EBUSY;
-	if (n > 32)
+	if (nn < 0 || nn > RTW_NAMES)
 		return -EINVAL;
+	for (int i = 0; i < nn; i++)
+		if (!names[i].len || names[i].len > 32)
+			return -EINVAL;
 	w->scan_ssid[0].ssid_len = 0;
-	w->scan_ssid[1].ssid_len = n;
-	if (n)
-		memcpy(w->scan_ssid[1].ssid, ssid, n);
+	w->nnames = nn;
+	for (int i = 0; i < nn; i++) {
+		w->scan_ssid[1 + i].ssid_len = names[i].len;
+		memcpy(w->scan_ssid[1 + i].ssid, names[i].ssid, names[i].len);
+	}
 	spin_lock(&w->l);
 	list_for_each_entry_safe (x, t, &w->bss, l)
 		if (osal_ns() - x->seen > 60000000000ull)
@@ -447,6 +453,25 @@ int scan_go(struct wlan *w, const u8 *ssid, u8 n, int what, const u16 *freqs, in
 	}
 	if (r)
 		w->scan_six = false;
+	return r;
+}
+
+int scan_go(struct wlan *w, const u8 *ssid, u8 n, int what, const u16 *freqs, int nf)
+{
+	struct rtw_name a = {.len = n};
+	if (n > 32)
+		return -EINVAL;
+	if (n)
+		memcpy(a.ssid, ssid, n);
+	return scan_names(w, &a, !!n, what, freqs, nf);
+}
+
+int wlan_scan_names(struct wlan *w, const struct rtw_name *names, int nn, int what,
+		    const u16 *freqs, int nf)
+{
+	wiphy_lock(w->hw.wiphy);
+	int r = scan_names(w, names, nn, what, freqs, nf);
+	wiphy_unlock(w->hw.wiphy);
 	return r;
 }
 

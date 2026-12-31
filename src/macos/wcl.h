@@ -147,8 +147,16 @@ struct PK wq_scan {
 		nu32 version, chan, flags;
 	} c[400];
 
-	nu8 r3[0x1550 - 0x1318];
-};
+	nu32 nnames;
+
+	struct PK {
+		nu32 version, len;
+		nu8 ssid[32], r[16];
+	} n[10];
+
+	nu32 short_ssid;
+}; /* n: names to ask for beside; an empty one means any network (Apple80211Scan,
+      AppleBCMWLANScanAdapter::startScan) */
 
 struct PK wq_key {
 	nu32 version, len, cipher;
@@ -237,6 +245,9 @@ WAT(wq_scan, ssid_len, 0x1c);
 WAT(wq_scan, type, 0x40);
 WAT(wq_scan, count, 0x54);
 WAT(wq_scan, c, 0x58);
+WAT(wq_scan, nnames, 0x1318);
+WAT(wq_scan, n[0].ssid, 0x1324);
+WAT(wq_scan, short_ssid, 0x154c);
 WSZ(wq_key, 0x94);
 WSZ(wq_join, 0x6f8);
 WAT(wq_join, lower, 0x10);
@@ -344,7 +355,8 @@ struct nat {
 
 	struct {
 		int start, stop, quiet, nf;
-		nu8 ssid[32], ssid_len;
+		int nn;
+		struct rtw_name names[RTW_NAMES];
 		nu16 f[128];
 	} sc;
 

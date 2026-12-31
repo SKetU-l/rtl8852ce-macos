@@ -8,6 +8,7 @@
 #define WLAN_H
 #include <net/mac80211.h>
 #include "ie.h"
+#include "../shim/ifc.h"
 #include "supp.h"
 #include "sae.h"
 
@@ -170,7 +171,8 @@ struct wlan {
 	int nonly;
 	bool scanning, scan_aborted, scan_six, scan_listen, scan_quiet, rf_off, broken;
 	struct ieee80211_scan_request *scan;
-	struct cfg80211_ssid scan_ssid[2];
+	struct cfg80211_ssid scan_ssid[1 + RTW_NAMES];
+	int nnames;
 	u8 *scan_buf;
 	struct wiphy_work scan_done;
 	struct wiphy_delayed_work scan_late;
@@ -259,6 +261,9 @@ void wlan_down(struct wlan *w);
 	     channel */
 int wlan_scan(struct wlan *w, const u8 *ssid, u8 ssid_len,
 	      int what); /* all channels; ssid: also asks for this name (hidden networks) */
+int wlan_scan_names(struct wlan *w, const struct rtw_name *names, int nn, int what,
+		    const u16 *freqs,
+		    int n); /* beside "any network" also these, which may be hidden */
 int wlan_scan_on(struct wlan *w, const u8 *ssid, u8 ssid_len, int what, const u16 *freqs,
 		 int n); /* only these channels (MHz); n == 0: all */
 void wlan_scan_stop(struct wlan *w);
@@ -350,6 +355,8 @@ void mfp_init(struct wlan *w);
 int scan_start(struct wlan *w, const u8 *ssid, u8 ssid_len, int what);
 void scan_end(struct wlan *w);
 void scan_flush(struct wlan *w);
+int scan_names(struct wlan *w, const struct rtw_name *names, int nn, int what, const u16 *freqs,
+	       int nf);
 int scan_go(struct wlan *w, const u8 *ssid, u8 n, int what, const u16 *freqs, int nf);
 u16 scan_heard_on(struct wlan *w, const u8 *bssid, u64 since); /* MHz; 0: not since then */
 void sta_beacon(struct wlan *w, const u8 *ie, size_t n);

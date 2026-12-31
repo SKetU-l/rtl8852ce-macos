@@ -426,6 +426,18 @@ void wcl_anew(struct nat *n, int error)
      the reset has halted */
 
 /* ---- what macOS wants ---- */
+/* once each; what does not fit is still found if it is not hidden */
+static void want_name(struct nat *n, const nu8 *s, nu32 len)
+{
+	if (!len || len > 32 || n->sc.nn >= RTW_NAMES)
+		return;
+	for (int i = 0; i < n->sc.nn; i++)
+		if (n->sc.names[i].len == len && !memcmp(n->sc.names[i].ssid, s, len))
+			return;
+	n->sc.names[n->sc.nn].len = len;
+	memcpy(n->sc.names[n->sc.nn++].ssid, s, len);
+}
+
 static unsigned scan(struct nat *n, const struct wq_scan *q)
 {
 	if (q->count > 400 || q->ssid_len > 32 || q->type < 1 || q->type > 4) {
@@ -439,8 +451,9 @@ static unsigned scan(struct nat *n, const struct wq_scan *q)
 	memset(&n->sc, 0, sizeof(n->sc));
 	n->sc.quiet = q->type == 2;
 	if (!n->sc.quiet) {
-		n->sc.ssid_len = q->ssid_len;
-		memcpy(n->sc.ssid, q->ssid, q->ssid_len);
+		want_name(n, q->ssid, q->ssid_len);
+		for (nu32 i = 0; i < q->nnames && i < 10; i++)
+			want_name(n, q->n[i].ssid, q->n[i].len);
 	}
 	for (nu32 i = 0; i < q->count && n->sc.nf < 128; i++) {
 		nu32 c = q->c[i].chan, f = q->c[i].flags;
@@ -462,8 +475,8 @@ static unsigned scan(struct nat *n, const struct wq_scan *q)
 		for (int i = 0; i < n->sc.nf; i++)
 			b[n->sc.f[i] < 3000 ? 0 : n->sc.f[i] < 5925 ? 1 : 2]++;
 		printk_("",
-			"a search: %u channels wanted; of ours %d, %d and %d on 2.4, 5 and 6 GHz%s",
-			q->count, b[0], b[1], b[2], n->sc.quiet ? ", only listening" : "");
+			"a search: %u channels wanted; of ours %d, %d and %d on 2.4, 5 and 6 GHz, %d names%s",
+			q->count, b[0], b[1], b[2], n->sc.nn, n->sc.quiet ? ", only listening" : "");
 	}
 	if (q->count && !n->sc.nf)
 		return NUNSUPP;
@@ -757,9 +770,11 @@ unsigned wcl_request(struct nat *n, int cmd, int set, void *data)
 		c[6] = 0x0e;
 		c[7] = 0x20;
 		c[9] = 0x40;
+		c[13] = 0x02;
 		c[21] = 0x80;
 		if (nat_can & CAN_WPA3) {
-			c[13] = 0x08;
+			c[10] = 0x10;
+			c[13] |= 0x08;
 			c[16] = 0x08;
 		}
 		if (!n->caps.has_he && n->on)
@@ -768,7 +783,10 @@ unsigned wcl_request(struct nat *n, int cmd, int set, void *data)
 			c[15] = 0x40;
 		return NOK;
 	} /* AES-CCM; short slots and preambles, WPA2; WME, short guard intervals; two bands; tells
-	     the end of a scan; ax. WPA3: SAE and hash to element, 6 GHz: the bits that
+	     the end of a scan; ax. WPA3: SAE and hash to element, 6 GHz, and protected
+	     management frames (byte 10 bit 4), without which Apple80211Associate refuses every WPA3
+	     network with -3900 before the driver is asked. Byte 13 bit 1: a search takes a list of
+	     names, without which Apple80211Scan refuses it with -3903. The bits that
 	     AppleBCMWLANCore::getCARD_CAPABILITIES sets for checkForWPA3SAESupport, isSaeH2eEnabled
 	     and is6GSupported. No TKIP */
 	case GET(WQ_HT_CAPS):

@@ -86,8 +86,16 @@ struct portable_hooks {
 	void (*anew)(int error);
 };
 extern const struct portable_hooks *portable_hooks;
+#define RTW_NAMES                                                                                  \
+	7 /* the card asks for at most 8 names in one search (RTW89_SCANOFLD_MAX_SSID); the first  \
+	     is "any" */
+
+struct rtw_name {
+	unsigned char len, ssid[32];
+};
+
 int portable_stop(void),
-	portable_scan_on(const unsigned char *ssid, unsigned char n, int quiet,
+	portable_scan_on(const struct rtw_name *names, int nn, int quiet,
 			 const unsigned short *freqs, int nf),
 	portable_try(const struct rtw_try *t), portable_ps(int level),
 	portable_chans(struct rtw_chan *c, int most);

@@ -557,12 +557,12 @@ int portable_probe(void *os)
 /* ---- for the native interface (src/native) ---- */
 static bool no_six; /* macOS is not told of 6 GHz */
 
-int portable_scan_on(const unsigned char *ssid, unsigned char n, int quiet,
+int portable_scan_on(const struct rtw_name *names, int nn, int quiet,
 		     const unsigned short *freqs, int nf)
 {
 	if (isup)
 		keep_scan_free(&keep);
-	return isup ? wlan_scan_on(cw, n ? ssid : NULL, n,
+	return isup ? wlan_scan_names(cw, names, nn,
 				   (no_six ? 0 : WSCAN_6GHZ) | (quiet ? WSCAN_QUIET : 0), freqs, nf)
 		    : -ENETDOWN;
 }

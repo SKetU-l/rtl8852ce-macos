@@ -38,7 +38,8 @@ struct jobs {
 	nu32 seq;
 	struct rtw_try t;
 	int quiet, nf;
-	nu8 ssid[32], ssid_len;
+	int nn;
+	struct rtw_name names[RTW_NAMES];
 	nu16 f[128];
 };
 
@@ -129,8 +130,8 @@ static void inside(void *x)
 		n->try_.pw_len = 0;
 		j->quiet = n->sc.quiet;
 		j->nf = n->sc.nf;
-		j->ssid_len = n->sc.ssid_len;
-		memcpy(j->ssid, n->sc.ssid, 32);
+		j->nn = n->sc.nn;
+		memcpy(j->names, n->sc.names, sizeof(j->names));
 		memcpy(j->f, n->sc.f, sizeof(j->f));
 		n->leave = n->join = n->sc.start = n->sc.stop = 0;
 		return;
@@ -475,7 +476,7 @@ int nat_run(struct nat *n)
 		osal_mutex_lock(n->el);
 		n->scan_seq++;
 		osal_mutex_unlock(n->el);
-		r = portable_scan_on(j.ssid, j.ssid_len, j.quiet, j.f, j.nf);
+		r = portable_scan_on(j.names, j.nn, j.quiet, j.f, j.nf);
 		if (r) {
 			printk_("", "the scan was refused: %d", r);
 			gate(n, G_SCAN_END, r == -EBUSY ? (int)NBUSY : (int)NERR, NULL, NULL, 0,
