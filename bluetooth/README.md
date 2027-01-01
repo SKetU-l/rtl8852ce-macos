@@ -15,10 +15,14 @@ been started yet.
 | | |
 |---|---|
 | Firmware, switching on, searching for devices | yes |
-| Low-energy mouse | yes, one model, after the switch below; short use |
-| Pairing a phone | no: fails after the numbers were confirmed |
-| Sound, keyboards, game controllers | not tested |
+| Low-energy mouse | yes, one model, after the switch below |
+| Headphones | yes, one model |
+| Pairing a phone | yes, one Android phone |
+| Keyboards, game controllers | not tested |
+| Headphones, mouse and phone at once, with Wi-Fi on 5 GHz | yes, short test: no packet lost on Wi-Fi |
+| The same with Wi-Fi on 2.4 GHz | not tested |
 | AirDrop, Handoff | no |
+| Closing and opening the lid | yes, on a laptop that only switches its screen off |
 | Sleep | not tested |
 
 macOS polls a low-energy mouse at most every 15 ms, also when the mouse asks for less.
